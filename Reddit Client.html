@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reddit Lanes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0d0d0f;
+      --surface:    #17181c;
+      --surface2:   #1e2026;
+      --border:     #2a2d38;
+      --border2:    #333745;
+      --text:       #e8eaf0;
+      --muted:      #7a7f96;
+      --subtle:     #4a4f66;
+      --accent:     #ff4500;
+      --accent-dim: rgba(255,69,0,.12);
+      --green:      #46d39a;
+      --blue:       #5b8cff;
+      --lane-w:     320px;
+      --header-h:   52px;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top bar ─────────────────────────────────── */
+    .topbar {
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-icon svg { width: 16px; height: 16px; fill: #fff; }
+    .logo-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.3px;
+      color: var(--text);
+    }
+    .logo-name span { color: var(--accent); }
+    .topbar-sep { flex: 1; }
+    .lane-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    /* ── Lane board ──────────────────────────────── */
+    .board {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+    .board::-webkit-scrollbar { height: 6px; }
+    .board::-webkit-scrollbar-track { background: transparent; }
+    .board::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    /* ── Lane ────────────────────────────────────── */
+    .lane {
+      width: var(--lane-w);
+      flex-shrink: 0;
+      height: calc(100vh - var(--header-h) - 32px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      margin-right: 12px;
+      animation: laneIn .25s ease;
+    }
+    @keyframes laneIn {
+      from { opacity: 0; transform: translateX(20px) scale(.97); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    .lane-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      background: var(--surface2);
+    }
+    .lane-subreddit {
+      flex: 1;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lane-subreddit span {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* kebab menu button */
+    .btn-kebab {
+      width: 28px;
+      height: 28px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: background .15s, color .15s;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .btn-kebab:hover { background: var(--border); color: var(--text); }
+    .btn-kebab svg { width: 16px; height: 16px; }
+
+    /* dropdown menu */
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      overflow: hidden;
+      z-index: 100;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+      min-width: 140px;
+      animation: popIn .15s ease;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(.92) translateY(-4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .dropdown button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 14px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      transition: background .12s;
+    }
+    .dropdown button:hover { background: var(--border); }
+    .dropdown button.danger { color: #f87171; }
+    .dropdown button svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .dropdown-sep { height: 1px; background: var(--border); }
+
+    /* posts list */
+    .lane-posts {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+    .lane-posts::-webkit-scrollbar { width: 4px; }
+    .lane-posts::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* state messages */
+    .lane-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 180px;
+      color: var(--muted);
+      font-size: 13.5px;
+      text-align: center;
+      padding: 20px;
+    }
+    .lane-state .state-icon { font-size: 28px; }
+    .lane-state.error { color: #f87171; }
+    .lane-state.error .state-icon { font-size: 24px; }
+
+    /* spinner */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2.5px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* post item */
+    .post-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      transition: background .12s;
+      cursor: pointer;
+    }
+    .post-item:hover { background: var(--surface2); }
+    .post-item:last-child { border-bottom: none; }
+
+    .post-votes {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 36px;
+      flex-shrink: 0;
+    }
+    .vote-arrow {
+      color: var(--subtle);
+      font-size: 10px;
+      line-height: 1;
+    }
+    .vote-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .post-item:hover .vote-arrow { color: var(--accent); }
+    .post-item:hover .vote-count { color: var(--accent); }
+
+    .post-body { flex: 1; min-width: 0; }
+    .post-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .post-meta {
+      font-size: 11px;
+      color: var(--subtle);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .post-meta .author { color: var(--muted); }
+    .post-meta .dot { color: var(--subtle); }
+    .post-flair {
+      font-size: 10px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .post-comments {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--subtle);
+    }
+    .post-comments svg { width: 10px; height: 10px; }
+
+    /* ── Add lane button ─────────────────────────── */
+    .btn-add-lane {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px dashed var(--border2);
+      background: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: 4px;
+      transition: border-color .2s, color .2s, background .2s, transform .2s;
+    }
+    .btn-add-lane:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+      transform: scale(1.08);
+    }
+
+    /* ── Modal ───────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.65);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn .2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 16px;
+      padding: 28px 24px 24px;
+      width: 340px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.5);
+      animation: modalIn .22s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(.94) translateY(10px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal h2 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .modal p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .modal-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 6px;
+    }
+    .modal-input-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .modal-input-prefix {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      pointer-events: none;
+    }
+    .modal-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border2);
+      border-radius: 10px;
+      padding: 11px 13px 11px 36px;
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .modal-input::placeholder { color: var(--subtle); }
+    .modal-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255,69,0,.12);
+    }
+    .modal-error {
+      font-size: 12.5px;
+      color: #f87171;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .modal-error.show { display: block; }
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-cancel {
+      flex: 1;
+      padding: 11px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-cancel:hover { background: var(--border); }
+    .btn-submit {
+      flex: 2;
+      padding: 11px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-submit:hover { opacity: .88; }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-submit .btn-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+      display: none;
+    }
+    .btn-submit.loading .btn-spinner { display: block; }
+    .btn-submit.loading .btn-text { display: none; }
+
+    /* empty board hint */
+    .board-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      gap: 12px;
+      color: var(--subtle);
+    }
+    .board-empty-icon { font-size: 48px; }
+    .board-empty h3 { font-size: 17px; font-weight: 700; color: var(--muted); }
+    .board-empty p { font-size: 13.5px; text-align: center; max-width: 260px; line-height: 1.55; }
+
+    /* refresh spin effect */
+    .lane.refreshing .lane-header { opacity: .7; }
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <!-- alien icon simplified -->
+      <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="10" cy="10" r="9"/>
+        <circle cx="7.5" cy="9" r="1.4" fill="#ff4500"/>
+        <circle cx="12.5" cy="9" r="1.4" fill="#ff4500"/>
+        <path d="M7 13 Q10 15.5 13 13" stroke="#ff4500" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <circle cx="10" cy="4.5" r="1.5" fill="#ff4500"/>
+        <line x1="10" y1="6" x2="10" y2="7" stroke="#ff4500" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <span class="logo-name">Reddit<span>Lanes</span></span>
+  </div>
+  <div class="topbar-sep"></div>
+  <div class="lane-count" id="lane-count">0 lanes</div>
+</div>
+
+<!-- Board -->
+<div class="board" id="board">
+  <div class="board-empty" id="board-empty">
+    <div class="board-empty-icon">📋</div>
+    <h3>No lanes yet</h3>
+    <p>Click the <strong>+</strong> button to add a subreddit lane and start browsing.</p>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" style="display:none;" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <h2>Add Subreddit</h2>
+    <p>Enter the name of a subreddit to add a new lane.</p>
+    <div class="modal-label">Subreddit</div>
+    <div class="modal-input-wrap">
+      <span class="modal-input-prefix">r/</span>
+      <input class="modal-input" id="modal-input" type="text" placeholder="javascript" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="modal-error" id="modal-error"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" id="btn-submit" onclick="handleAddLane()">
+        <span class="btn-text">Add Subreddit</span>
+        <span class="btn-spinner"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+let lanes = [];          // [{ id, name }]
+let activeDropdown = null;
+
+// ── Persistence ────────────────────────────────────────────────────────────────
+function saveLanes() {
+  localStorage.setItem('reddit-lanes', JSON.stringify(lanes.map(l => l.name)));
+}
+function loadLanes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('reddit-lanes') || '[]');
+    if (Array.isArray(saved) && saved.length) {
+      saved.forEach(name => addLane(name, false));
+    }
+  } catch {}
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function formatVotes(n) {
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+  return n.toString();
+}
+function genId() { return Math.random().toString(36).slice(2, 9); }
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function updateLaneCount() {
+  const el = document.getElementById('lane-count');
+  el.textContent = `${lanes.length} lane${lanes.length !== 1 ? 's' : ''}`;
+}
+function showBoardEmpty() {
+  const el = document.getElementById('board-empty');
+  el.style.display = lanes.length === 0 ? 'flex' : 'none';
+}
+
+// ── Close all dropdowns ────────────────────────────────────────────────────────
+document.addEventListener('click', () => {
+  if (activeDropdown) {
+    activeDropdown.remove();
+    activeDropdown = null;
+  }
+});
+
+// ── Add Lane ───────────────────────────────────────────────────────────────────
+function addLane(name, fetchNow = true) {
+  const id = genId();
+  lanes.push({ id, name });
+
+  const board = document.getElementById('board');
+
+  // Build lane DOM
+  const lane = document.createElement('div');
+  lane.className = 'lane';
+  lane.id = `lane-${id}`;
+  lane.innerHTML = `
+    <div class="lane-header">
+      <span class="lane-subreddit"><span>r/</span>${escHtml(name)}</span>
+      <button class="btn-kebab" id="kebab-${id}" title="Options">
+        <svg viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="8" cy="3" r="1.5"/>
+          <circle cx="8" cy="8" r="1.5"/>
+          <circle cx="8" cy="13" r="1.5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="lane-posts" id="posts-${id}">
+      <div class="lane-state">
+        <div class="spinner"></div>
+        <span>Loading posts…</span>
+      </div>
+    </div>
+  `;
+
+  // Insert before add button (if exists) or append
+  const addBtn = document.getElementById('btn-add-lane');
+  if (addBtn) board.insertBefore(lane, addBtn);
+  else board.appendChild(lane);
+
+  // Kebab menu
+  document.getElementById(`kebab-${id}`).addEventListener('click', e => {
+    e.stopPropagation();
+    toggleDropdown(id, e.currentTarget);
+  });
+
+  showBoardEmpty();
+  updateLaneCount();
+  if (fetchNow) {
+    saveLanes();
+    fetchPosts(id, name);
+  }
+}
+
+// ── Dropdown ───────────────────────────────────────────────────────────────────
+function toggleDropdown(id, btn) {
+  // close existing
+  if (activeDropdown) { activeDropdown.remove(); activeDropdown = null; return; }
+
+  const menu = document.createElement('div');
+  menu.className = 'dropdown';
+  menu.innerHTML = `
+    <button onclick="refreshLane('${id}'); closeDropdown();">
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M13.65 2.35A8 8 0 1 0 14 8h-1.5A6.5 6.5 0 1 1 8 1.5a6.45 6.45 0 0 1 4.6 1.9L10 6h4V2l-2.35.35z"/>
+      </svg>
+      Refresh
+    </button>
+    <div class="dropdown-sep"></div>
+    <button class="danger" onclick="deleteLane('${id}'); closeDropdown();">
+      <svg viewBox="0 0 16 16" fill="currentColor">
+        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm-6-1A.5.5 0 0 1 3 4h9a.5.5 0 0 1 0 1h-.5v7.5A1.5 1.5 0 0 1 10 14H6a1.5 1.5 0 0 1-1.5-1.5V5H4a.5.5 0 0 1-.5-.5ZM6 2.5h4a.5.5 0 0 0-.5-.5H6.5a.5.5 0 0 0-.5.5Zm-1 1H5v7.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5V3.5h-5Z"/>
+      </svg>
+      Delete Lane
+    </button>
+  `;
+  menu.style.position = 'absolute';
+  btn.style.position = 'relative';
+  btn.appendChild(menu);
+  activeDropdown = menu;
+
+  // prevent body click from immediately closing
+  setTimeout(() => {
+    document.addEventListener('click', closeDropdown, { once: true });
+  }, 0);
+}
+function closeDropdown() {
+  if (activeDropdown) { activeDropdown.remove(); activeDropdown = null; }
+}
+
+// ── Refresh Lane ───────────────────────────────────────────────────────────────
+function refreshLane(id) {
+  const lane = lanes.find(l => l.id === id);
+  if (!lane) return;
+  const postsEl = document.getElementById(`posts-${id}`);
+  postsEl.innerHTML = `<div class="lane-state"><div class="spinner"></div><span>Refreshing…</span></div>`;
+  fetchPosts(id, lane.name);
+}
+
+// ── Delete Lane ────────────────────────────────────────────────────────────────
+function deleteLane(id) {
+  lanes = lanes.filter(l => l.id !== id);
+  const el = document.getElementById(`lane-${id}`);
+  if (el) {
+    el.style.transition = 'opacity .2s, transform .2s';
+    el.style.opacity = '0';
+    el.style.transform = 'scale(.95)';
+    setTimeout(() => el.remove(), 200);
+  }
+  showBoardEmpty();
+  updateLaneCount();
+  saveLanes();
+}
+
+// ── Fetch Posts ────────────────────────────────────────────────────────────────
+async function fetchPosts(id, subreddit) {
+  const postsEl = document.getElementById(`posts-${id}`);
+  if (!postsEl) return;
+
+  try {
+    const url = `https://www.reddit.com/r/${encodeURIComponent(subreddit)}.json?limit=25`;
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+
+    if (res.status === 404) throw new Error(`r/${subreddit} not found`);
+    if (res.status === 403) throw new Error(`r/${subreddit} is private`);
+    if (!res.ok) throw new Error(`Error ${res.status}`);
+
+    const data = await res.json();
+    const posts = data?.data?.children;
+
+    if (!posts || posts.length === 0) {
+      postsEl.innerHTML = `<div class="lane-state"><span class="state-icon">🌵</span><span>No posts found.</span></div>`;
+      return;
+    }
+
+    postsEl.innerHTML = posts.map(({ data: p }) => {
+      const votes = formatVotes(p.ups);
+      const comments = formatVotes(p.num_comments);
+      const flair = p.link_flair_text
+        ? `<span class="post-flair">${escHtml(p.link_flair_text)}</span>` : '';
+      return `
+        <a class="post-item" href="https://reddit.com${escHtml(p.permalink)}" target="_blank" rel="noopener">
+          <div class="post-votes">
+            <span class="vote-arrow">▲</span>
+            <span class="vote-count">${votes}</span>
+          </div>
+          <div class="post-body">
+            <div class="post-title">${escHtml(p.title)}</div>
+            <div class="post-meta">
+              <span class="author">u/${escHtml(p.author)}</span>
+              ${flair}
+              <span class="post-comments">
+                <svg viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894z"/>
+                </svg>
+                ${comments}
+              </span>
+            </div>
+          </div>
+        </a>`;
+    }).join('');
+
+  } catch (err) {
+    if (!postsEl) return;
+    postsEl.innerHTML = `
+      <div class="lane-state error">
+        <span class="state-icon">⚠️</span>
+        <span>${escHtml(err.message || 'Failed to load posts')}</span>
+      </div>`;
+  }
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('modal').style.display = 'flex';
+  document.getElementById('modal-input').value = '';
+  document.getElementById('modal-error').classList.remove('show');
+  setTimeout(() => document.getElementById('modal-input').focus(), 50);
+}
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+}
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && document.getElementById('modal').style.display === 'flex') handleAddLane();
+});
+
+async function handleAddLane() {
+  const input = document.getElementById('modal-input');
+  const errorEl = document.getElementById('modal-error');
+  const submitBtn = document.getElementById('btn-submit');
+  const name = input.value.trim().replace(/^r\//i, '').replace(/\s+/g, '');
+
+  errorEl.classList.remove('show');
+
+  if (!name) {
+    errorEl.textContent = 'Please enter a subreddit name.';
+    errorEl.classList.add('show');
+    input.focus();
+    return;
+  }
+
+  // Check duplicate
+  if (lanes.some(l => l.name.toLowerCase() === name.toLowerCase())) {
+    errorEl.textContent = `r/${name} is already open.`;
+    errorEl.classList.add('show');
+    return;
+  }
+
+  // Verify subreddit exists
+  submitBtn.classList.add('loading');
+  submitBtn.disabled = true;
+
+  try {
+    const res = await fetch(`https://www.reddit.com/r/${encodeURIComponent(name)}/about.json`);
+    if (res.status === 404) throw new Error(`r/${name} doesn't exist.`);
+    if (res.status === 403) throw new Error(`r/${name} is private.`);
+    if (!res.ok) throw new Error('Failed to verify subreddit.');
+    const data = await res.json();
+    if (!data?.data?.display_name) throw new Error(`r/${name} doesn't exist.`);
+
+    const realName = data.data.display_name; // preserve correct casing
+    closeModal();
+    addLane(realName);
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.classList.add('show');
+  } finally {
+    submitBtn.classList.remove('loading');
+    submitBtn.disabled = false;
+  }
+}
+
+// ── Build add button ───────────────────────────────────────────────────────────
+function buildAddButton() {
+  const btn = document.createElement('button');
+  btn.className = 'btn-add-lane';
+  btn.id = 'btn-add-lane';
+  btn.title = 'Add subreddit lane';
+  btn.textContent = '+';
+  btn.addEventListener('click', openModal);
+  document.getElementById('board').appendChild(btn);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+buildAddButton();
+loadLanes();
+
+// If no saved lanes, add defaults
+if (lanes.length === 0) {
+  ['learnprogramming', 'javascript', 'webdev'].forEach(name => addLane(name));
+}
+
+showBoardEmpty();
+updateLaneCount();
+</script>
+</body>
+</html>
